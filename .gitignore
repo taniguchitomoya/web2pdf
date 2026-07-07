@@ -1,0 +1,19 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Output PDFs
+*.pdf
+
+# Virtual environments
+venv/
+env/
+ENV/
+.env/
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+.DS_Store
