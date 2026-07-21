@@ -24,7 +24,7 @@ def load_rules():
     return rules
 
 def get_urls():
-    parser = argparse.ArgumentParser(description="Convert Web pages to PDF. Supports dynamic scrolling and handles Japanese fonts.")
+    parser = argparse.ArgumentParser(description="Convert Web pages to PDF. Supports dynamic scrolling.")
     parser.add_argument("urls", nargs="*", help="URLs to convert")
     parser.add_argument("--out", "-o", default=".", help="Output directory (default: current directory)")
     parser.add_argument("--max-scrolls", type=int, default=50, help="Maximum number of page scrolls for infinite scroll (default: 50)")
@@ -101,7 +101,7 @@ def main():
         # Chromiumブラウザをヘッドレスモードで起動
         browser = p.chromium.launch(headless=True)
         
-        # 中華フォント問題を回避するため、ロケールとタイムゾーンを日本に設定
+        # ロケールとタイムゾーンを日本に設定（OS側の日本語フォント設定と合わせて機能する）
         context = browser.new_context(
             locale='ja-JP',
             timezone_id='Asia/Tokyo',
@@ -118,17 +118,14 @@ def main():
                 # ネットワーク接続がアイドル状態になるまで待機
                 page.goto(url, wait_until="networkidle", timeout=60000)
                 
-                # HTMLのlang属性を明示的にjaに設定（中華フォント回避のダメ押し）
+                # HTMLのlang属性を明示的にjaに設定（OS側で適切にフォント設定されていることが前提）
                 page.evaluate('document.documentElement.lang = "ja";')
                 
-                # 日本語フォントを優先させるCSSを注入
-                css_injection = """
-                body {
-                    font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, "Noto Sans CJK JP", "IPAGothic", sans-serif !important;
-                }
-                ::-webkit-scrollbar { display: none; }
-                """
-                page.add_style_tag(content=css_injection)
+                # スクロールバーを非表示にする
+                page.add_style_tag(content="::-webkit-scrollbar { display: none; }")
+                
+                # フォントの読み込み完了を待機
+                page.evaluate("document.fonts.ready")
                 
                 print("  Scrolling to load dynamic content...")
                 scroll_page(page, max_scrolls)
